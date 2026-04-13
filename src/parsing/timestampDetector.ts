@@ -23,14 +23,16 @@ const MONTHS: Record<string, number> = {
 };
 
 function toDisplayLocal(date: Date): string {
-  return date.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit"
-  });
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours24 = date.getHours();
+  const hour12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  const hour = String(hour12).padStart(2, "0");
+  const minute = String(date.getMinutes()).padStart(2, "0");
+  const second = String(date.getSeconds()).padStart(2, "0");
+  const meridian = hours24 >= 12 ? "PM" : "AM";
+  return `${year}-${month}-${day} ${hour}:${minute}:${second} ${meridian}`;
 }
 
 function isValidDate(date: Date): boolean {
@@ -43,7 +45,7 @@ function isValidDate(date: Date): boolean {
   return time >= min && time <= max;
 }
 
-function buildDate(
+function buildDateUtc(
   year: number,
   month: number,
   day: number,
@@ -65,39 +67,29 @@ function buildDate(
   return date;
 }
 
+function buildDateLocal(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number
+): Date | null {
+  const date = new Date(year, month, day, hour, minute, second);
+  if (!isValidDate(date)) {
+    return null;
+  }
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
 const patterns: Pattern[] = [
-  {
-    format: "iso8601",
-    regex:
-      /(\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+\-]\d{2}:?\d{2})?)/,
-    parse: (match) => {
-      const value = match[1];
-      const normalized = /[zZ]|[+\-]\d{2}:?\d{2}$/.test(value)
-        ? value
-        : `${value}Z`;
-      const date = new Date(normalized);
-      return isValidDate(date) ? date : null;
-    },
-    confidence: 0.97
-  },
-  {
-    format: "dd-mmm-yyyy-hms",
-    regex:
-      /(\d{2})-([A-Za-z]{3})-(\d{4})\s(\d{2}):(\d{2}):(\d{2})(?:\s([A-Za-z]{2,4}))?/,
-    parse: (match) => {
-      const day = Number(match[1]);
-      const month = MONTHS[match[2].toLowerCase()];
-      const year = Number(match[3]);
-      const hour = Number(match[4]);
-      const minute = Number(match[5]);
-      const second = Number(match[6]);
-      if (month === undefined) {
-        return null;
-      }
-      return buildDate(year, month, day, hour, minute, second);
-    },
-    confidence: 0.92
-  },
   {
     format: "timestamp-prefix-12h",
     regex:
@@ -115,9 +107,60 @@ const patterns: Pattern[] = [
       } else if (ampm === "pm") {
         hour += 12;
       }
-      return buildDate(year, month, day, hour, minute, second);
+      return buildDateLocal(year, month, day, hour, minute, second);
     },
-    confidence: 0.91
+    confidence: 0.94
+  },
+  {
+    format: "iso8601",
+    regex:
+      /(\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+\-]\d{2}:?\d{2})?)/,
+    parse: (match) => {
+      const value = match[1];
+      if (/[zZ]|[+\-]\d{2}:?\d{2}$/.test(value)) {
+        const date = new Date(value);
+        return isValidDate(date) ? date : null;
+      }
+
+      const local = value.match(
+        /^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2}):(\d{2})/
+      );
+      if (!local) {
+        return null;
+      }
+
+      return buildDateLocal(
+        Number(local[1]),
+        Number(local[2]) - 1,
+        Number(local[3]),
+        Number(local[4]),
+        Number(local[5]),
+        Number(local[6])
+      );
+    },
+    confidence: 0.97
+  },
+  {
+    format: "dd-mmm-yyyy-hms",
+    regex:
+      /(\d{2})-([A-Za-z]{3})-(\d{4})\s(\d{2}):(\d{2}):(\d{2})(?:\s([A-Za-z]{2,4}))?/,
+    parse: (match) => {
+      const day = Number(match[1]);
+      const month = MONTHS[match[2].toLowerCase()];
+      const year = Number(match[3]);
+      const hour = Number(match[4]);
+      const minute = Number(match[5]);
+      const second = Number(match[6]);
+      const zone = (match[7] || "").toUpperCase();
+      if (month === undefined) {
+        return null;
+      }
+      if (zone === "UTC" || zone === "GMT" || zone === "Z") {
+        return buildDateUtc(year, month, day, hour, minute, second);
+      }
+      return buildDateLocal(year, month, day, hour, minute, second);
+    },
+    confidence: 0.92
   },
   {
     format: "apache-common",
@@ -133,7 +176,7 @@ const patterns: Pattern[] = [
       if (month === undefined) {
         return null;
       }
-      const utcDate = buildDate(year, month, day, hour, minute, second);
+      const utcDate = buildDateUtc(year, month, day, hour, minute, second);
       if (!utcDate) {
         return null;
       }
@@ -148,9 +191,9 @@ const patterns: Pattern[] = [
   },
   {
     format: "unix-milliseconds",
-    regex: /(^|\D)(\d{13})(?=\D|$)/,
+    regex: /(\d{13})(?=\D|$)/,
     parse: (match) => {
-      const date = new Date(Number(match[2]));
+      const date = new Date(Number(match[1]));
       return isValidDate(date) ? date : null;
     },
     confidence: 0.89
@@ -168,7 +211,7 @@ const patterns: Pattern[] = [
       if (month === undefined) {
         return null;
       }
-      return buildDate(now.getUTCFullYear(), month, day, hour, minute, second);
+      return buildDateLocal(now.getFullYear(), month, day, hour, minute, second);
     },
     confidence: 0.75
   }
@@ -187,7 +230,7 @@ export function detectTimestamp(line: string): TimestampInfo {
     }
 
     return {
-      raw: match[1] ?? match[0],
+      raw: match[0].trim(),
       normalized: date.toISOString(),
       display: toDisplayLocal(date),
       format: pattern.format,

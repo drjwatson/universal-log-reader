@@ -21,10 +21,12 @@ export interface ParsedLogEntry {
   index: number;
   lineStart: number;
   lineEnd: number;
+  raw: string;
   level: LogLevel;
   levelConfidence: number;
   title: string;
   shortTitle: string;
+  tags: string[];
   timestamp: TimestampInfo;
   context: string;
   blocks: ContentBlock[];
@@ -46,11 +48,20 @@ export interface WebviewOutboundMessage {
   payload: ParseResult;
 }
 
+export interface WebviewOutboundErrorMessage {
+  type: "loadError";
+  payload: {
+    message: string;
+  };
+}
+
 export interface WebviewInboundFilterMessage {
   type: "filter";
   payload: {
     query: string;
     level: LogLevel | "all";
+    from: string;
+    to: string;
   };
 }
 
@@ -62,6 +73,21 @@ export interface WebviewInboundCopySqlMessage {
   };
 }
 
+export interface WebviewInboundCopyEntryMessage {
+  type: "copyEntry";
+  payload: {
+    entryId: string;
+  };
+}
+
+export interface WebviewInboundOpenRangeMessage {
+  type: "openRange";
+  payload: {
+    lineStart: number;
+    lineEnd: number;
+  };
+}
+
 export interface WebviewInboundReadyMessage {
   type: "ready";
 }
@@ -69,4 +95,6 @@ export interface WebviewInboundReadyMessage {
 export type WebviewInboundMessage =
   | WebviewInboundFilterMessage
   | WebviewInboundCopySqlMessage
+  | WebviewInboundCopyEntryMessage
+  | WebviewInboundOpenRangeMessage
   | WebviewInboundReadyMessage;
