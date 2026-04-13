@@ -1,0 +1,93 @@
+{
+  "name": "universal-log-reader",
+  "displayName": "Universal Log Reader",
+  "description": "Parse, inspect, and browse mixed-format logs in a structured VS Code viewer.",
+  "version": "0.1.0",
+  "publisher": "joshw",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "universalLogReader.openViewer",
+        "title": "Open with Universal Log Reader",
+        "category": "Universal Log Reader",
+        "icon": "$(list-tree)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "universalLogReader.openViewer",
+          "group": "navigation@8",
+          "when": "resourceExtname == .log || resourceExtname == .txt || resourceExtname == .out"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "universalLogReader.openViewer",
+          "group": "navigation@10",
+          "when": "resourceScheme == file"
+        }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "universalLogReader.logViewer",
+        "displayName": "Universal Log Reader",
+        "selector": [
+          {
+            "filenamePattern": "*.log"
+          },
+          {
+            "filenamePattern": "*.txt"
+          },
+          {
+            "filenamePattern": "*.out"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "configuration": {
+      "title": "Universal Log Reader",
+      "properties": {
+        "universalLogReader.titleMaxLength": {
+          "type": "number",
+          "default": 120,
+          "minimum": 40,
+          "maximum": 300,
+          "description": "Maximum length of each entry summary title before truncation."
+        },
+        "universalLogReader.maxEntries": {
+          "type": "number",
+          "default": 10000,
+          "minimum": 1000,
+          "maximum": 200000,
+          "description": "Maximum number of parsed entries sent to the webview at once."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "tsc -p ./ --noEmit",
+    "package": "vsce package --allow-missing-repository",
+    "pretest": "npm run lint && npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.2",
+    "@types/vscode": "^1.95.0",
+    "typescript": "^5.6.3",
+    "vsce": "^2.15.0"
+  }
+}
