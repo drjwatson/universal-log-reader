@@ -28,6 +28,11 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
     document: LogDocument,
     webviewPanel: vscode.WebviewPanel
   ): Promise<void> {
+    const config = vscode.workspace.getConfiguration("universalLogReader");
+    const baseMaxEntries = config.get<number>("maxEntries", 10000);
+    const loadMoreStep = config.get<number>("loadMoreStep", 5000);
+    let currentLimit = baseMaxEntries;
+
     webviewPanel.webview.options = {
       enableScripts: true,
       localResourceRoots: [
@@ -41,7 +46,7 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
 
     const parseAndSend = async () => {
       try {
-        const parsed = await this.parseDocument(document.uri);
+        const parsed = await this.parseDocument(document.uri, currentLimit);
         latestParsed = parsed;
         const message: WebviewOutboundMessage = {
           type: "loadEntries",
@@ -89,7 +94,7 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
         if (latestParsed) {
           return latestParsed;
         }
-        const parsed = await this.parseDocument(document.uri);
+        const parsed = await this.parseDocument(document.uri, currentLimit);
         latestParsed = parsed;
         return parsed;
       };
@@ -134,6 +139,22 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
         return;
       }
 
+      if (msg.type === "openStandard") {
+        const textDoc = await vscode.workspace.openTextDocument(document.uri);
+        await vscode.window.showTextDocument(textDoc, {
+          preview: false,
+          preserveFocus: false,
+          viewColumn: vscode.ViewColumn.Beside
+        });
+        return;
+      }
+
+      if (msg.type === "loadPrevious") {
+        currentLimit += loadMoreStep;
+        await parseAndSend();
+        return;
+      }
+
       if (msg.type === "filter") {
         // Filtering is currently done in webview for responsiveness.
         return;
@@ -148,19 +169,27 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
     });
   }
 
-  private async parseDocument(uri: vscode.Uri): Promise<ParseResult> {
+  private async parseDocument(uri: vscode.Uri, maxEntries: number): Promise<ParseResult> {
     const text = await fs.readFile(uri.fsPath, "utf8");
     const config = vscode.workspace.getConfiguration("universalLogReader");
 
     const options: ParseOptions = {
       titleMaxLength: config.get<number>("titleMaxLength", 120),
-      maxEntries: config.get<number>("maxEntries", 10000)
+      maxEntries
     };
 
     return parseLog(text, options);
   }
 
   private getHtml(webview: vscode.Webview): string {
+    const config = vscode.workspace.getConfiguration("universalLogReader");
+    const defaultReaderMode = config.get<string>("defaultReaderMode", "curated") === "standard"
+      ? "standard"
+      : "curated";
+    const defaultSummaryLayout = config.get<string>("defaultSummaryLayout", "chips") === "table"
+      ? "table"
+      : "chips";
+
     const styleUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this.context.extensionUri, "src", "webview", "styles.css")
     );
@@ -197,6 +226,7 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
           <option value="debug">Debug</option>
           <option value="unknown">Unknown</option>
         </select>
+        <button id="toggleSettingsBtn" type="button">Advanced Settings</button>
       </div>
       <div class="controls-right">
         <input id="fromTime" type="datetime-local" title="From" />
@@ -207,9 +237,46 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
         </label>
       </div>
     </div>
-    <div id="truncate" class="kpi hidden"></div>
+    <details id="settingsPanel" class="settings-panel">
+      <summary>Advanced Settings</summary>
+      <div class="advanced-controls">
+        <select id="parserType" title="Parser filter">
+          <option value="all">All parsers</option>
+          <option value="apache-combined">Apache Combined</option>
+          <option value="nginx-access">Nginx Access</option>
+          <option value="nginx-error">Nginx Error</option>
+          <option value="laravel-monolog">Laravel/Monolog</option>
+          <option value="generic">Generic</option>
+        </select>
+        <select id="readerMode" title="Reader mode">
+          <option value="curated">Curated Reader</option>
+          <option value="standard">Standard Reader</option>
+        </select>
+        <select id="summaryLayout" title="Collapsed layout">
+          <option value="chips">Chip View</option>
+          <option value="table">Table View</option>
+        </select>
+        <select id="statusClassFilter" title="Status class filter">
+          <option value="all">All status</option>
+          <option value="2xx">2xx</option>
+          <option value="3xx">3xx</option>
+          <option value="4xx">4xx</option>
+          <option value="5xx">5xx</option>
+        </select>
+        <select id="methodFilter" title="HTTP method filter">
+          <option value="all">All methods</option>
+        </select>
+        <input id="channelFilter" type="text" placeholder="Channel filter" />
+        <input id="severityFilter" type="text" placeholder="Severity filter" />
+      </div>
+    </details>
   </header>
+  <div id="pagerTop" class="pager-top hidden">
+    <button id="loadPreviousBtn" type="button">Load Previous</button>
+  </div>
   <main id="list"></main>
+  <script nonce="${nonce}">window.__ULR_DEFAULT_READER_MODE = "${defaultReaderMode}";</script>
+  <script nonce="${nonce}">window.__ULR_DEFAULT_SUMMARY_LAYOUT = "${defaultSummaryLayout}";</script>
   <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;

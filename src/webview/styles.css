@@ -2,6 +2,7 @@
   --bg: var(--vscode-editor-background);
   --fg: var(--vscode-editor-foreground);
   --muted: var(--vscode-descriptionForeground);
+  --header-height: 120px;
   --panel: color-mix(in srgb, var(--bg) 88%, #2f343d 12%);
   --border: var(--vscode-panel-border);
   --link: var(--vscode-textLink-foreground);
@@ -25,13 +26,13 @@ body {
 }
 
 header {
-  padding: 8px 10px;
+  padding: 8px 0;
   border-bottom: 1px solid var(--border);
   display: grid;
   gap: 6px;
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 10;
   background: linear-gradient(135deg, color-mix(in srgb, var(--bg) 85%, #083b4f 15%), var(--bg));
 }
 
@@ -40,6 +41,7 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 0 10px;
 }
 
 .controls {
@@ -48,6 +50,7 @@ header {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
+  padding: 0 10px;
 }
 
 .controls-left,
@@ -56,6 +59,10 @@ header {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.hidden-control {
+  display: none;
 }
 
 input,
@@ -75,7 +82,7 @@ button {
 }
 
 #list {
-  padding: 8px;
+  padding: 8px 0;
   display: grid;
   gap: 6px;
 }
@@ -96,11 +103,34 @@ button {
 
 .summary {
   display: grid;
-  grid-template-columns: auto auto auto 1fr auto auto;
+  grid-template-columns: auto auto auto auto minmax(160px, 1fr) minmax(240px, 2fr) auto auto;
   gap: 7px;
   padding: 6px 8px;
   align-items: center;
   background: color-mix(in srgb, var(--panel) 84%, var(--bg) 16%);
+}
+
+.summary.standard-mode {
+  grid-template-columns: auto auto 1fr auto auto;
+}
+
+.summary.table-summary {
+  align-items: center;
+}
+
+.table-grid.table-cols-4,
+.summary.table-summary.table-cols-4 {
+  grid-template-columns: 170px 70px repeat(4, minmax(120px, 1fr)) 140px;
+}
+
+.table-grid.table-cols-6,
+.summary.table-summary.table-cols-6 {
+  grid-template-columns: 170px 70px repeat(6, minmax(120px, 1fr)) 140px;
+}
+
+.table-grid.table-cols-7,
+.summary.table-summary.table-cols-7 {
+  grid-template-columns: 170px 70px repeat(7, minmax(120px, 1fr)) 140px;
 }
 
 .summary button {
@@ -127,10 +157,92 @@ button {
 .level.debug { color: var(--debug); }
 .level.unknown { color: var(--unknown); }
 
+.parser-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.parser-slot {
+  display: block;
+}
+
+.parser-generic { background: color-mix(in srgb, var(--panel) 82%, #666 18%); }
+.parser-apache-combined { background: color-mix(in srgb, var(--panel) 75%, #0f5f5c 25%); }
+.parser-nginx-access { background: color-mix(in srgb, var(--panel) 75%, #1f5f3c 25%); }
+.parser-nginx-error { background: color-mix(in srgb, var(--panel) 75%, #5f3f1f 25%); }
+.parser-laravel-monolog { background: color-mix(in srgb, var(--panel) 75%, #4b3f6b 25%); }
+
 .tags {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+.summary-chips {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+
+.table-head {
+  border: 1px solid var(--border);
+  border-radius: 0;
+  border-left-width: 0;
+  border-right-width: 0;
+  margin: 0;
+  background: color-mix(in srgb, var(--panel) 80%, var(--bg) 20%);
+  position: sticky;
+  top: var(--header-height);
+  z-index: 5;
+}
+
+.table-grid {
+  display: grid;
+  gap: 7px;
+  padding: 6px 8px;
+  align-items: center;
+}
+
+.th {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.td {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.td.actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.chip {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 70%, #173a4d 30%);
+  color: var(--fg);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-key {
+  color: var(--muted);
 }
 
 .tag {
@@ -231,4 +343,37 @@ pre code span,
 
 .hidden {
   display: none;
+}
+
+.settings-panel {
+  border: none;
+  padding: 0 10px;
+  background: transparent;
+}
+
+.settings-panel > summary {
+  display: none;
+}
+
+.settings-panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.advanced-controls {
+  margin-top: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--panel) 86%, var(--bg) 14%);
+}
+
+.pager-top {
+  position: static;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 90%, #0f2f3d 10%);
 }

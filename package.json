@@ -2,7 +2,7 @@
   "name": "universal-log-reader",
   "displayName": "Universal Log Reader",
   "description": "Parse, inspect, and browse mixed-format logs in a structured VS Code viewer.",
-  "version": "0.1.0",
+  "version": "0.1.8",
   "publisher": "joshw",
   "engines": {
     "vscode": "^1.95.0"
@@ -10,6 +10,7 @@
   "categories": [
     "Other"
   ],
+  "icon": "media/ulr-logo.png",
   "main": "./out/extension.js",
   "activationEvents": [
     "onStartupFinished"
@@ -20,7 +21,16 @@
         "command": "universalLogReader.openViewer",
         "title": "Open with Universal Log Reader",
         "category": "Universal Log Reader",
-        "icon": "$(list-tree)"
+        "icon": {
+          "light": "media/open-viewer-light.svg",
+          "dark": "media/open-viewer-dark.svg"
+        }
+      },
+      {
+        "command": "universalLogReader.openStandardEditor",
+        "title": "Open in Standard Editor",
+        "category": "Universal Log Reader",
+        "icon": "$(go-to-file)"
       }
     ],
     "menus": {
@@ -28,14 +38,22 @@
         {
           "command": "universalLogReader.openViewer",
           "group": "navigation@8",
-          "when": "resourceExtname == .log || resourceExtname == .txt || resourceExtname == .out"
+          "when": "resourceExtname == .log || resourceExtname == .txt || resourceExtname == .out",
+          "icon": {
+            "light": "media/open-viewer-light.svg",
+            "dark": "media/open-viewer-dark.svg"
+          }
         }
       ],
       "explorer/context": [
         {
           "command": "universalLogReader.openViewer",
           "group": "navigation@10",
-          "when": "resourceScheme == file"
+          "when": "resourceScheme == file",
+          "icon": {
+            "light": "media/open-viewer-light.svg",
+            "dark": "media/open-viewer-dark.svg"
+          }
         }
       ]
     },
@@ -73,6 +91,31 @@
           "minimum": 1000,
           "maximum": 200000,
           "description": "Maximum number of parsed entries sent to the webview at once."
+        },
+        "universalLogReader.loadMoreStep": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 500,
+          "maximum": 200000,
+          "description": "Number of additional entries to load each time Load Previous is clicked."
+        },
+        "universalLogReader.defaultReaderMode": {
+          "type": "string",
+          "enum": [
+            "curated",
+            "standard"
+          ],
+          "default": "curated",
+          "description": "Default reader mode for Universal Log Reader webview."
+        },
+        "universalLogReader.defaultSummaryLayout": {
+          "type": "string",
+          "enum": [
+            "chips",
+            "table"
+          ],
+          "default": "chips",
+          "description": "Default collapsed summary layout for curated mode."
         }
       }
     }
