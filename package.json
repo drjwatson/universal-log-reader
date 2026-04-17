@@ -2,7 +2,7 @@
   "name": "universal-log-reader",
   "displayName": "Universal Log Reader",
   "description": "Parse, inspect, and browse mixed-format logs in a structured VS Code viewer.",
-  "version": "0.1.8",
+  "version": "0.1.13",
   "publisher": "joshw",
   "engines": {
     "vscode": "^1.95.0"
@@ -98,24 +98,6 @@
           "minimum": 500,
           "maximum": 200000,
           "description": "Number of additional entries to load each time Load Previous is clicked."
-        },
-        "universalLogReader.defaultReaderMode": {
-          "type": "string",
-          "enum": [
-            "curated",
-            "standard"
-          ],
-          "default": "curated",
-          "description": "Default reader mode for Universal Log Reader webview."
-        },
-        "universalLogReader.defaultSummaryLayout": {
-          "type": "string",
-          "enum": [
-            "chips",
-            "table"
-          ],
-          "default": "chips",
-          "description": "Default collapsed summary layout for curated mode."
         }
       }
     }

@@ -81,8 +81,6 @@ export interface WebviewInboundFilterMessage {
     query: string;
     level: LogLevel | "all";
     parserType: ParserType | "all";
-    readerMode: "curated" | "standard";
-    summaryLayout: "chips" | "table";
     statusClass: "all" | "2xx" | "3xx" | "4xx" | "5xx";
     method: string;
     channel: string;

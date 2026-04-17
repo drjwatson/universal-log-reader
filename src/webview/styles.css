@@ -12,6 +12,7 @@
   --info: #2c8b57;
   --debug: #2f76c9;
   --unknown: #777777;
+  --accent: #06b6d4;
 }
 
 * {
@@ -27,6 +28,7 @@ body {
 
 header {
   padding: 8px 0;
+  border-top: 2px solid var(--accent);
   border-bottom: 1px solid var(--border);
   display: grid;
   gap: 6px;
@@ -34,14 +36,6 @@ header {
   top: 0;
   z-index: 10;
   background: linear-gradient(135deg, color-mix(in srgb, var(--bg) 85%, #083b4f 15%), var(--bg));
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 10px;
 }
 
 .controls {
@@ -61,6 +55,10 @@ header {
   flex-wrap: wrap;
 }
 
+.count-label {
+  white-space: nowrap;
+}
+
 .hidden-control {
   display: none;
 }
@@ -77,8 +75,37 @@ button {
   font-size: 12px;
 }
 
+input[type="datetime-local"] {
+  color-scheme: light;
+}
+
+body.vscode-dark input[type="datetime-local"],
+body.vscode-high-contrast input[type="datetime-local"] {
+  color-scheme: dark;
+}
+
+body.vscode-dark input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+body.vscode-high-contrast input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
 button {
   cursor: pointer;
+}
+
+.icon-button {
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.icon-button .codicon {
+  font-size: 15px;
+  line-height: 1;
 }
 
 #list {
@@ -121,6 +148,11 @@ button {
 .table-grid.table-cols-4,
 .summary.table-summary.table-cols-4 {
   grid-template-columns: 170px 70px repeat(4, minmax(120px, 1fr)) 140px;
+}
+
+.table-grid.table-cols-2,
+.summary.table-summary.table-cols-2 {
+  grid-template-columns: 170px 70px minmax(180px, 1.2fr) minmax(260px, 2fr) 140px;
 }
 
 .table-grid.table-cols-6,
@@ -226,6 +258,15 @@ button {
 .td.actions {
   display: inline-flex;
   gap: 6px;
+}
+
+.td.tags-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .chip {

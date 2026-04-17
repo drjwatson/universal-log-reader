@@ -1,16 +1,10 @@
 (() => {
   const vscode = acquireVsCodeApi();
-  const configuredDefaultReaderMode =
-    window.__ULR_DEFAULT_READER_MODE === "standard" ? "standard" : "curated";
-  const configuredDefaultSummaryLayout =
-    window.__ULR_DEFAULT_SUMMARY_LAYOUT === "table" ? "table" : "chips";
 
   const list = document.getElementById("list");
   const queryInput = document.getElementById("query");
   const levelSelect = document.getElementById("level");
   const parserTypeSelect = document.getElementById("parserType");
-  const readerModeSelect = document.getElementById("readerMode");
-  const summaryLayoutSelect = document.getElementById("summaryLayout");
   const statusClassFilter = document.getElementById("statusClassFilter");
   const methodFilter = document.getElementById("methodFilter");
   const channelFilter = document.getElementById("channelFilter");
@@ -29,8 +23,6 @@
     !(queryInput instanceof HTMLInputElement) ||
     !(levelSelect instanceof HTMLSelectElement) ||
     !(parserTypeSelect instanceof HTMLSelectElement) ||
-    !(readerModeSelect instanceof HTMLSelectElement) ||
-    !(summaryLayoutSelect instanceof HTMLSelectElement) ||
     !(statusClassFilter instanceof HTMLSelectElement) ||
     !(methodFilter instanceof HTMLSelectElement) ||
     !(channelFilter instanceof HTMLInputElement) ||
@@ -54,7 +46,6 @@
   let lastTotalEntries = 0;
   let lastLoadedEntries = 0;
   let hasReceivedEntries = false;
-  let summaryLayoutPinned = typeof initialState.summaryLayout === "string";
   let isLoadingMore = false;
   let ignoreScrollAutoTailDisableUntil = 0;
   const expandedEntryIds = new Set();
@@ -70,16 +61,6 @@
   }
   if (typeof initialState.parserType === "string") {
     parserTypeSelect.value = initialState.parserType;
-  }
-  if (typeof initialState.readerMode === "string") {
-    readerModeSelect.value = initialState.readerMode;
-  } else {
-    readerModeSelect.value = configuredDefaultReaderMode;
-  }
-  if (typeof initialState.summaryLayout === "string") {
-    summaryLayoutSelect.value = initialState.summaryLayout;
-  } else {
-    summaryLayoutSelect.value = configuredDefaultSummaryLayout;
   }
   if (typeof initialState.statusClass === "string") {
     statusClassFilter.value = initialState.statusClass;
@@ -135,8 +116,6 @@
       from: fromTimeInput.value,
       to: toTimeInput.value,
       parserType: parserTypeSelect.value,
-      readerMode: readerModeSelect.value,
-      summaryLayout: summaryLayoutSelect.value,
       statusClass: statusClassFilter.value,
       method: methodFilter.value,
       channel: channelFilter.value,
@@ -170,14 +149,10 @@
 
   function updateCountLabel() {
     if (lastTotalEntries <= 0) {
-      countLabel.textContent = "0 entries";
+      countLabel.textContent = "Latest 0 of 0";
       return;
     }
-    if (lastTotalEntries > lastLoadedEntries) {
-      countLabel.textContent = `Showing latest ${lastLoadedEntries} entries of ${lastTotalEntries}`;
-      return;
-    }
-    countLabel.textContent = `${lastTotalEntries} entries`;
+    countLabel.textContent = `Latest ${lastLoadedEntries} of ${lastTotalEntries}`;
   }
 
   function disableAutoTail() {
@@ -200,6 +175,12 @@
   }
 
   function tableColumnsForParser(parserType) {
+    if (parserType === "generic") {
+      return [
+        { key: "tags", label: "Tags" },
+        { key: "message", label: "Message" }
+      ];
+    }
     if (parserType === "apache-combined" || parserType === "nginx-access") {
       return [
         { key: "method", label: "Method" },
@@ -229,7 +210,10 @@
         { key: "message", label: "Message" }
       ];
     }
-    return null;
+    return [
+      { key: "tags", label: "Tags" },
+      { key: "message", label: "Message" }
+    ];
   }
 
   function updateMethodOptions() {
@@ -256,24 +240,18 @@
 
   function updateFormatFilterVisibility() {
     const parserType = parserTypeSelect.value;
-    const curated = readerModeSelect.value === "curated";
-
-    summaryLayoutSelect.classList.toggle("hidden-control", !curated);
 
     const accessParser = parserType === "apache-combined" || parserType === "nginx-access";
     const nginxErrParser = parserType === "nginx-error";
     const laravelParser = parserType === "laravel-monolog";
 
-    statusClassFilter.classList.toggle("hidden-control", !(curated && accessParser));
-    methodFilter.classList.toggle("hidden-control", !(curated && accessParser));
-    channelFilter.classList.toggle("hidden-control", !(curated && laravelParser));
-    severityFilter.classList.toggle("hidden-control", !(curated && nginxErrParser));
+    statusClassFilter.classList.toggle("hidden-control", !accessParser);
+    methodFilter.classList.toggle("hidden-control", !accessParser);
+    channelFilter.classList.toggle("hidden-control", !laravelParser);
+    severityFilter.classList.toggle("hidden-control", !nginxErrParser);
   }
 
   function render(entriesToRender) {
-    const readerMode = readerModeSelect.value;
-    const summaryLayout = summaryLayoutSelect.value;
-
     if (entriesToRender.length === 0) {
       list.innerHTML = '<div class="kpi">No entries match the current filter.</div>';
       return;
@@ -282,10 +260,11 @@
     const parsers = parserTypesIn(entriesToRender);
     const chosenParser = chosenParserFor(entriesToRender);
     const knownSingleParser = isKnownParser(chosenParser) && parsers.length === 1;
-    const tableColumns = readerMode === "curated" && summaryLayout === "table" ? tableColumnsForParser(chosenParser) : null;
-    const canTable = tableColumns && knownSingleParser;
-    const showParserLabel = !(readerMode === "curated" && knownSingleParser);
+    const tableColumns = tableColumnsForParser(chosenParser);
+    const canTable = tableColumns !== null;
+    const showParserLabel = !knownSingleParser;
     const columnClass = tableColumns ? tableColumnClass(tableColumns) : "";
+    const actionsHeader = chosenParser === "generic" ? "" : "Actions";
     const headerHtml = canTable
       ? `
           <section class="table-head">
@@ -293,18 +272,13 @@
               <span class="th">Time</span>
               <span class="th">Level</span>
               ${tableColumns.map((column) => `<span class="th">${escapeHtml(column.label)}</span>`).join("")}
-              <span class="th">Actions</span>
+              <span class="th">${escapeHtml(actionsHeader)}</span>
             </div>
           </section>
         `
       : "";
 
-    const tableHint =
-      readerMode === "curated" && summaryLayout === "table" && !canTable
-        ? '<div class="kpi">Table view requires a single curated parser type. Choose a parser from the parser filter.</div>'
-        : "";
-
-    list.innerHTML = `${tableHint}${headerHtml}` + entriesToRender
+    list.innerHTML = `${headerHtml}` + entriesToRender
       .map((entry) => {
         const blocks = entry.blocks
           .map((block, blockIndex) => {
@@ -325,6 +299,9 @@
         const chips = (entry.summaryChips || [])
           .map((chip) => `<span class="chip"><span class="chip-key">${escapeHtml(chip.key)}</span>: ${escapeHtml(chip.value)}</span>`)
           .join("");
+        const tagChips = (entry.tags || [])
+          .map((tag) => `<span class="chip">${escapeHtml(tag)}</span>`)
+          .join("");
 
         const tags = (entry.tags || [])
           .map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`)
@@ -334,7 +311,11 @@
         const timestampDisplay = entry.timestamp.display || "No timestamp";
         const tableCells = (tableColumns || [])
           .map((column) => {
-            const value = entry.summaryFields?.[column.key] || "-";
+            if (chosenParser === "generic" && column.key === "tags") {
+              const genericTags = chips || tagChips;
+              return `<span class="td tags-cell">${genericTags || "-"}</span>`;
+            }
+            const value = entry.summaryFields?.[column.key] || (column.key === "message" ? entry.shortTitle : "-");
             return `<span class="td">${escapeHtml(value)}</span>`;
           })
           .join("");
@@ -346,19 +327,6 @@
           ? ` | Parser: ${escapeHtml(entry.parserLabel)} (${Math.round((entry.parserConfidence || 0) * 100)}%)`
           : "";
         const expandedClass = expandedEntryIds.has(entry.id) ? " expanded" : "";
-
-        const curatedSummary = `
-            <div class="summary">
-              <span class="meta">${escapeHtml(timestampDisplay)}</span>
-              ${colorLevel(entry.level)}
-              ${parserBadge}
-              ${tags ? `<span class="tags">${tags}</span>` : "<span class=\"tags\"></span>"}
-              <span class="summary-chips">${chips}</span>
-              <span class="title" title="${escapeHtml(entry.title)}">${escapeHtml(entry.shortTitle)}</span>
-              <button data-copy-entry="${escapeHtml(entry.id)}">Copy</button>
-              <button data-toggle="${escapeHtml(entry.id)}">Details</button>
-            </div>
-        `;
 
         const tableSummary = `
             <div class="summary table-summary ${escapeHtml(columnClass)}">
@@ -372,19 +340,9 @@
             </div>
         `;
 
-        const standardSummary = `
-            <div class="summary standard-mode">
-              <span class="meta">${escapeHtml(timestampDisplay)}</span>
-              ${colorLevel(entry.level)}
-              <span class="title" title="${escapeHtml(entry.title)}">${escapeHtml(entry.shortTitle)}</span>
-              <button data-copy-entry="${escapeHtml(entry.id)}">Copy</button>
-              <button data-toggle="${escapeHtml(entry.id)}">Details</button>
-            </div>
-        `;
-
         return `
           <section class="entry ${escapeHtml(entry.level)}${expandedClass}" id="${escapeHtml(entry.id)}">
-            ${readerMode === "standard" ? standardSummary : canTable ? tableSummary : curatedSummary}
+            ${canTable ? tableSummary : ""}
             <div class="details">
               <div class="kpi">
                 <button class="link-like" data-open-range-start="${entry.lineStart}" data-open-range-end="${entry.lineEnd}">Lines ${escapeHtml(lineRange)}</button>
@@ -411,8 +369,6 @@
     const query = queryInput.value.trim().toLowerCase();
     const level = levelSelect.value;
     const parserType = parserTypeSelect.value;
-    const readerMode = readerModeSelect.value;
-    let summaryLayout = summaryLayoutSelect.value;
     const statusClass = statusClassFilter.value;
     const method = methodFilter.value;
     const channel = channelFilter.value.trim().toLowerCase();
@@ -468,15 +424,6 @@
       );
     });
 
-    if (readerMode === "curated" && !summaryLayoutPinned) {
-      const chosenParser = chosenParserFor(filtered);
-      const defaultLayout = isKnownParser(chosenParser) ? "table" : configuredDefaultSummaryLayout;
-      if (summaryLayoutSelect.value !== defaultLayout) {
-        summaryLayoutSelect.value = defaultLayout;
-      }
-      summaryLayout = summaryLayoutSelect.value;
-    }
-
     render(filtered);
     saveState();
     vscode.postMessage({
@@ -485,8 +432,6 @@
         query,
         level,
         parserType,
-        readerMode,
-        summaryLayout,
         statusClass,
         method,
         channel,
@@ -502,14 +447,6 @@
   parserTypeSelect.addEventListener("change", () => {
     updateMethodOptions();
     updateFormatFilterVisibility();
-    applyFilter();
-  });
-  readerModeSelect.addEventListener("change", () => {
-    updateFormatFilterVisibility();
-    applyFilter();
-  });
-  summaryLayoutSelect.addEventListener("change", () => {
-    summaryLayoutPinned = true;
     applyFilter();
   });
   statusClassFilter.addEventListener("change", () => applyFilter());

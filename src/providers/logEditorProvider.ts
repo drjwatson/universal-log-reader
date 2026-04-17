@@ -32,6 +32,13 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
     const baseMaxEntries = config.get<number>("maxEntries", 10000);
     const loadMoreStep = config.get<number>("loadMoreStep", 5000);
     let currentLimit = baseMaxEntries;
+    const fileName = path.basename(document.uri.fsPath);
+
+    webviewPanel.title = `Log: ${fileName}`;
+    webviewPanel.iconPath = {
+      light: vscode.Uri.joinPath(this.context.extensionUri, "media", "open-viewer-light.svg"),
+      dark: vscode.Uri.joinPath(this.context.extensionUri, "media", "open-viewer-dark.svg")
+    };
 
     webviewPanel.webview.options = {
       enableScripts: true,
@@ -76,7 +83,6 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
     };
 
     const folder = path.dirname(document.uri.fsPath);
-    const fileName = path.basename(document.uri.fsPath);
     const watcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(folder, fileName)
     );
@@ -182,16 +188,11 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
   }
 
   private getHtml(webview: vscode.Webview): string {
-    const config = vscode.workspace.getConfiguration("universalLogReader");
-    const defaultReaderMode = config.get<string>("defaultReaderMode", "curated") === "standard"
-      ? "standard"
-      : "curated";
-    const defaultSummaryLayout = config.get<string>("defaultSummaryLayout", "chips") === "table"
-      ? "table"
-      : "chips";
-
     const styleUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this.context.extensionUri, "src", "webview", "styles.css")
+    );
+    const codiconStyleUri = webview.asWebviewUri(
+      vscode.Uri.joinPath(this.context.extensionUri, "src", "webview", "codicon.css")
     );
     const scriptUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this.context.extensionUri, "src", "webview", "main.js")
@@ -203,17 +204,14 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="${styleUri}" />
+  <link rel="stylesheet" href="${codiconStyleUri}" />
   <title>Universal Log Reader</title>
 </head>
 <body>
   <header>
-    <div class="title-row">
-      <strong>Universal Log Reader</strong>
-      <span id="count" class="kpi">Loading...</span>
-    </div>
     <div class="controls">
       <div class="controls-left">
         <input id="query" type="text" placeholder="Filter text" />
@@ -226,11 +224,14 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
           <option value="debug">Debug</option>
           <option value="unknown">Unknown</option>
         </select>
-        <button id="toggleSettingsBtn" type="button">Advanced Settings</button>
-      </div>
-      <div class="controls-right">
         <input id="fromTime" type="datetime-local" title="From" />
         <input id="toTime" type="datetime-local" title="To" />
+        <button id="toggleSettingsBtn" type="button" class="icon-button" title="Advanced settings" aria-label="Advanced settings">
+          <span class="codicon codicon-settings-gear" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="controls-right">
+        <span id="count" class="kpi count-label">Loading...</span>
         <label class="toggle-wrap" for="autoTail">
           <input id="autoTail" type="checkbox" checked />
           Auto-tail
@@ -247,14 +248,6 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
           <option value="nginx-error">Nginx Error</option>
           <option value="laravel-monolog">Laravel/Monolog</option>
           <option value="generic">Generic</option>
-        </select>
-        <select id="readerMode" title="Reader mode">
-          <option value="curated">Curated Reader</option>
-          <option value="standard">Standard Reader</option>
-        </select>
-        <select id="summaryLayout" title="Collapsed layout">
-          <option value="chips">Chip View</option>
-          <option value="table">Table View</option>
         </select>
         <select id="statusClassFilter" title="Status class filter">
           <option value="all">All status</option>
@@ -275,8 +268,6 @@ export class LogEditorProvider implements vscode.CustomReadonlyEditorProvider<Lo
     <button id="loadPreviousBtn" type="button">Load Previous</button>
   </div>
   <main id="list"></main>
-  <script nonce="${nonce}">window.__ULR_DEFAULT_READER_MODE = "${defaultReaderMode}";</script>
-  <script nonce="${nonce}">window.__ULR_DEFAULT_SUMMARY_LAYOUT = "${defaultSummaryLayout}";</script>
   <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;
