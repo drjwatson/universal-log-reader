@@ -2,7 +2,7 @@
   "name": "universal-log-reader",
   "displayName": "Universal Log Reader",
   "description": "Parse, inspect, and browse mixed-format logs in a structured VS Code viewer.",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "publisher": "joshw",
   "engines": {
     "vscode": "^1.95.0"
