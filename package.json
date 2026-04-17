@@ -2,8 +2,29 @@
   "name": "universal-log-reader",
   "displayName": "Universal Log Reader",
   "description": "Parse, inspect, and browse mixed-format logs in a structured VS Code viewer.",
+  "keywords": [
+    "log",
+    "logs",
+    "log viewer",
+    "log parser",
+    "debugging",
+    "observability",
+    "json logs",
+    "nginx",
+    "apache",
+    "syslog"
+  ],
   "version": "0.1.14",
-  "publisher": "joshw",
+  "publisher": "doctorjwatson",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/drjwatson/universal-log-reader.git"
+  },
+  "homepage": "https://github.com/drjwatson/universal-log-reader.git",
+  "bugs": {
+    "url": "https://github.com/drjwatson/universal-log-reader/issues"
+  },
   "engines": {
     "vscode": "^1.95.0"
   },
@@ -106,7 +127,7 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "lint": "tsc -p ./ --noEmit",
-    "package": "vsce package --allow-missing-repository",
+    "package": "vsce package",
     "pretest": "npm run lint && npm run compile"
   },
   "devDependencies": {
